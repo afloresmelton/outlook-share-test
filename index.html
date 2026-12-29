@@ -15,10 +15,12 @@ input{width:100%;box-sizing:border-box;padding:10px;font:inherit}
 <h4>1. Share sheet (choose Outlook)</h4>
 <button id="s1">1a. PDF + text</button>
 <button id="s2">1b. PDF only</button>
+<button id="s3">1c. Copy address, then PDF (paste into To)</button>
+<button id="s4">1d. PDF + two lines of text</button>
 
 <h4>2. Links that start a new message</h4>
-<a class="b" href="ms-outlook://compose?to=nobody%40example.com&subject=Test%202a&body=Line%20one%0ALine%20two">2a. ms-outlook compose</a>
-<a class="b" href="mailto:nobody@example.com?subject=Test%202b&body=Line%20one%0ALine%20two">2b. mailto</a>
+<a class="b" href="ms-outlook://compose?to=a%40example.com&cc=b%40example.com&bcc=c%40example.com&subject=Test%202a&body=Line%20one%0ALine%20two">2a. ms-outlook compose</a>
+<a class="b" href="mailto:a@example.com?cc=b@example.com&bcc=c@example.com&subject=Test%202b&body=Line%20one%0ALine%20two">2b. mailto</a>
 <a class="b" href="https://outlook.office.com/mail/applink/0/compose/new?to=nobody%40example.com&subject=Test%202c&body=Hello">2c. Outlook web address (guess)</a>
 
 <h4>3. Open a saved draft</h4>
@@ -51,6 +53,11 @@ async function share(data) {
 }
 document.getElementById('s1').onclick = () => share({ files: [testPdf()], text: 'Test 1a subject' });
 document.getElementById('s2').onclick = () => share({ files: [testPdf()] });
+document.getElementById('s3').onclick = () => {
+  navigator.clipboard.writeText('a@example.com; b@example.com').catch(e => out(String(e)));
+  share({ files: [testPdf()], text: 'Test 1c subject' });
+};
+document.getElementById('s4').onclick = () => share({ files: [testPdf()], text: 'Test 1d first line\nSecond line' });
 
 // Accepts a bare id or an Outlook web address; web ids use + / where Graph REST ids use _ -.
 function draftId() {
