@@ -1,0 +1,70 @@
+<!doctype html>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width,initial-scale=1">
+<meta name="robots" content="noindex">
+<title>Outlook draft test</title>
+<style>
+body{font:17px system-ui,sans-serif;margin:16px;max-width:640px}
+button,a.b{display:block;box-sizing:border-box;width:100%;margin:8px 0;padding:12px;border:1px solid #888;border-radius:8px;font:inherit;text-align:center;text-decoration:none;color:inherit;background:none}
+input{width:100%;box-sizing:border-box;padding:10px;font:inherit}
+#out{white-space:pre-wrap}
+</style>
+<h3>Outlook draft test</h3>
+<p>Nothing is sent. Delete any draft a test makes.</p>
+
+<h4>1. Share sheet (choose Outlook)</h4>
+<button id="s1">1a. PDF + text</button>
+<button id="s2">1b. PDF only</button>
+
+<h4>2. Links that start a new message</h4>
+<a class="b" href="ms-outlook://compose?to=nobody%40example.com&subject=Test%202a&body=Line%20one%0ALine%20two">2a. ms-outlook compose</a>
+<a class="b" href="mailto:nobody@example.com?subject=Test%202b&body=Line%20one%0ALine%20two">2b. mailto</a>
+<a class="b" href="https://outlook.office.com/mail/applink/0/compose/new?to=nobody%40example.com&subject=Test%202c&body=Hello">2c. Outlook web address (guess)</a>
+
+<h4>3. Open a saved draft</h4>
+<input id="id" placeholder="Paste the draft's web address or id" autocapitalize="off" autocorrect="off">
+<button id="o1">3a. ms-outlook open</button>
+<button id="o2">3b. Outlook web address</button>
+
+<div id="out"></div>
+<script>
+'use strict';
+const out = m => { document.getElementById('out').textContent = m; };
+
+function testPdf() {
+  const s = 'BT /F1 24 Tf 72 700 Td (Outlook share test - safe to delete) Tj ET';
+  const objs = ['<</Type/Catalog/Pages 2 0 R>>', '<</Type/Pages/Kids[3 0 R]/Count 1>>',
+    '<</Type/Page/Parent 2 0 R/MediaBox[0 0 612 792]/Resources<</Font<</F1 5 0 R>>>>/Contents 4 0 R>>',
+    '<</Length ' + s.length + '>>\nstream\n' + s + '\nendstream', '<</Type/Font/Subtype/Type1/BaseFont/Helvetica>>'];
+  let p = '%PDF-1.4\n';
+  const at = [];
+  objs.forEach((o, i) => { at.push(p.length); p += (i + 1) + ' 0 obj\n' + o + '\nendobj\n'; });
+  const x = p.length;
+  p += 'xref\n0 6\n0000000000 65535 f \n' + at.map(v => String(v).padStart(10, '0') + ' 00000 n \n').join('');
+  p += 'trailer\n<</Size 6/Root 1 0 R>>\nstartxref\n' + x + '\n%%EOF\n';
+  return new File([p], 'outlook-test.pdf', { type: 'application/pdf' });
+}
+
+async function share(data) {
+  if (!navigator.canShare || !navigator.canShare(data)) return out('This browser cannot share files. Open the page in Safari.');
+  try { await navigator.share(data); out('Shared.'); } catch (e) { out(String(e)); }
+}
+document.getElementById('s1').onclick = () => share({ files: [testPdf()], text: 'Test 1a subject' });
+document.getElementById('s2').onclick = () => share({ files: [testPdf()] });
+
+// Accepts a bare id or an Outlook web address; web ids use + / where Graph REST ids use _ -.
+function draftId() {
+  let v = document.getElementById('id').value.trim();
+  const m = v.match(/(?:[?&]ItemID=|\/id\/)([^&#?]+)/i);
+  if (m) v = m[1];
+  try { v = decodeURIComponent(v); } catch (e) {}
+  return v.replace(/\//g, '-').replace(/\+/g, '_');
+}
+function open_(make) {
+  const id = draftId();
+  if (!id) return out('Paste the address or id first.');
+  location.href = make(encodeURIComponent(id));
+}
+document.getElementById('o1').onclick = () => open_(id => 'ms-outlook://emails/message/open?restID=' + id);
+document.getElementById('o2').onclick = () => open_(id => 'https://outlook.office.com/mail/0/applink/read/' + id + '/?ai=0');
+</script>
